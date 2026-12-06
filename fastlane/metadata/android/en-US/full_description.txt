@@ -1,0 +1,15 @@
+Mach Tunes is one Android TV app for everything you listen to: internet radio, podcasts, music from your own server and audiobooks. Everything streams; nothing is downloaded.
+
+Radio: stations from the Radio Browser directory, by country, popularity and genre. Favourite stations are kept on the TV.
+
+Podcasts: search and subscribe, with episode lists, speeds from 1.0 to 2.0, and the place you stopped kept for each episode. A list of subscriptions can be imported from an OPML file. Subscriptions and positions can be kept in step with a gpodder account, and your own Podcast Index key adds a second search.
+
+Music: albums, artists, playlists and favourites from a server of your own that speaks the Subsonic protocol, such as Navidrome, with a queue, shuffle and repeat.
+
+Audiobooks: free public-domain books from LibriVox, and books from an Audiobookshelf server of your own, with chapters and the place you stopped. A server book's position is kept in step with the server.
+
+Now playing: the cover and controls on the left and a list on the right: the queue for music, a show's episodes, a book's chapters, or your favourite stations.
+
+Home shows what you were listening to, Library shows what you saved, and one Search covers every kind. Dark and Light themes.
+
+Requires Android TV 7.0 or later. Music and Audiobookshelf need a server of your own; Mach Tunes has no account and no server of its own.

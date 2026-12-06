@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MachTunes" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/black_mirror</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:colorBackground">#0C0C0D</item>
+    </style>
+
+    <style name="MachTunes.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/white_frost</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:colorBackground">#F4F5F7</item>
+    </style>
+</resources>
