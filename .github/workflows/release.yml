@@ -38,7 +38,7 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease
           mv app/build/outputs/apk/release/app-release.apk mach-tunes-universal-release.apk
       - uses: softprops/action-gh-release@v3
         with:
