@@ -98,6 +98,17 @@ class HomeChannelsTest {
     }
 
     @Test
+    fun onlyProgressChangesAreProgressOnly() {
+        val before = channelPrograms(HomeChannel.CONTINUE, sources, emptySet(), posters)
+        val ticked = before.map { if (it.link == "book:abs:b1") it.copy(position = 70_000) else it }
+        assertTrue(progressOnly(before, ticked))
+        assertFalse(progressOnly(null, ticked))
+        assertFalse(progressOnly(before, ticked.reversed()))
+        assertFalse(progressOnly(before, ticked.drop(1)))
+        assertFalse(progressOnly(before, ticked.map { it.copy(title = it.title + "!") }))
+    }
+
+    @Test
     fun cardLinksSplitAtTheFirstColon() {
         assertEquals("book" to "abs:b1", CardLink.parse("book:abs:b1"))
         assertEquals("show" to "https://feeds.example.org/a", CardLink.parse(CardLink.of(CardLink.SHOW, "https://feeds.example.org/a")))

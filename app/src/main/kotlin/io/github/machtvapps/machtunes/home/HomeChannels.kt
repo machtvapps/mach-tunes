@@ -126,6 +126,9 @@ fun channelPrograms(channel: HomeChannel, sources: ChannelSources, hidden: Set<S
     }
 }
 
+fun progressOnly(before: List<ChannelProgram>?, after: List<ChannelProgram>): Boolean =
+    before != null && before.map { it.copy(position = 0, duration = 0) } == after.map { it.copy(position = 0, duration = 0) }
+
 private fun stationProgram(station: Station, posters: Posters) =
     ChannelProgram(CardLink.of(CardLink.STATION, station.uuid), Card.STATION, station.name, posters.of(station.favicon, station.name))
 
@@ -138,6 +141,9 @@ object HomeChannels {
     private val musicDue = AtomicBoolean(false)
     private var music = ChannelSources()
     private val written = HashMap<HomeChannel, List<ChannelProgram>>()
+
+    @Volatile
+    private var playing = false
 
     fun authority(context: Context): String = context.packageName + ".homeart"
 
@@ -158,6 +164,11 @@ object HomeChannels {
 
     fun musicChanged(context: Context) = publish(context.applicationContext, true)
 
+    fun playbackChanged(context: Context, isPlaying: Boolean) {
+        playing = isPlaying
+        if (!isPlaying) localChanged(context)
+    }
+
     private fun publish(app: Context, fetchMusic: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (fetchMusic) musicDue.set(true)
@@ -177,7 +188,9 @@ object HomeChannels {
             val posters = Posters(authority(app), server)
             HomeChannel.entries.forEach { channel ->
                 val programs = channelPrograms(channel, sources, Look.hidden, posters)
-                if (written[channel] != programs && writer.write(channel, programs)) written[channel] = programs
+                val before = written[channel]
+                if (before == programs || playing && progressOnly(before, programs)) return@forEach
+                if (writer.write(channel, programs)) written[channel] = programs
             }
         }
     }
