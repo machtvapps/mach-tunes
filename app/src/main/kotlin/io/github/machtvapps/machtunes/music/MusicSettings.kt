@@ -2,6 +2,7 @@ package io.github.machtvapps.machtunes.music
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.machtvapps.machtunes.home.HomeChannels
 
 object MusicSettings {
     private const val PREFS = "machtunes_music"
@@ -29,6 +30,7 @@ object MusicSettings {
     fun setFolder(context: Context, id: String?) {
         prefs(context).edit().putString(FOLDER, id).apply()
         Music.forget()
+        HomeChannels.musicChanged(context)
     }
 
     fun levelling(context: Context): String = prefs(context).getString(LEVELLING, ALBUM) ?: ALBUM

@@ -1,6 +1,7 @@
 package io.github.machtvapps.machtunes.settings
 
 import android.app.Activity
+import android.os.Build
 import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.View
@@ -10,6 +11,7 @@ import android.widget.TextView
 import io.github.machtvapps.machtunes.BuildConfig
 import io.github.machtvapps.machtunes.R
 import io.github.machtvapps.machtunes.books.Books
+import io.github.machtvapps.machtunes.home.HomeChannels
 import io.github.machtvapps.machtunes.home.MainActivity
 import io.github.machtvapps.machtunes.music.Music
 import io.github.machtvapps.machtunes.music.MusicFolder
@@ -192,9 +194,15 @@ object SettingsPages {
             PanelItem(activity.getString(name), toggle = { tab !in Look.hidden }, divider = index == 0) { panel ->
                 Look.setHidden(activity, tab, tab !in Look.hidden)
                 activity.tabsChanged()
+                HomeChannels.musicChanged(activity)
                 panel.refresh()
             }
-        }
+        } + listOfNotNull(
+            PanelItem(activity.getString(R.string.show_home_channels), toggle = { HomeChannels.enabled(activity) }, divider = true) { panel ->
+                HomeChannels.setEnabled(activity, !HomeChannels.enabled(activity))
+                panel.refresh()
+            }.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.O }
+        )
     )
 
     private var folders: List<MusicFolder> = emptyList()

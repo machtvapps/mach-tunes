@@ -3,6 +3,7 @@ package io.github.machtvapps.machtunes.music
 import android.content.Context
 import android.content.Intent
 import io.github.machtvapps.machtunes.R
+import io.github.machtvapps.machtunes.home.HomeChannels
 import io.github.machtvapps.machtunes.library.Entry
 import io.github.machtvapps.machtunes.library.Shape
 import io.github.machtvapps.machtunes.net.Http
@@ -55,11 +56,13 @@ object Music {
             .remove("folder")
             .apply()
         forget()
+        HomeChannels.musicChanged(context)
     }
 
     fun removeServer(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         forget()
+        HomeChannels.musicChanged(context)
     }
 
     @Synchronized
@@ -72,7 +75,14 @@ object Music {
     @Synchronized
     fun client(context: Context): Subsonic {
         client?.let { return it }
-        val made = Subsonic(server(context) ?: throw IOException("No music server is set"), salt(), MusicSettings.quality(context), MusicSettings.folder(context)) { Http.text(it) }
+        val app = context.applicationContext
+        val made = Subsonic(
+            server(context) ?: throw IOException("No music server is set"),
+            salt(),
+            MusicSettings.quality(context),
+            MusicSettings.folder(context),
+            { HomeChannels.musicChanged(app) }
+        ) { Http.text(it) }
         client = made
         return made
     }

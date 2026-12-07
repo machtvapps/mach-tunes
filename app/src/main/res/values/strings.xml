@@ -187,6 +187,14 @@
     <string name="show_radio">Show radio</string>
     <string name="show_podcasts">Show podcasts</string>
     <string name="show_audiobooks">Show audiobooks</string>
+    <string name="show_home_channels">Show on the TV home screen</string>
+    <string name="channel_continue">Continue Listening</string>
+    <string name="channel_stations">Favourite Stations</string>
+    <string name="channel_podcasts">Podcasts</string>
+    <string name="channel_audiobooks">Audiobooks</string>
+    <string name="channel_albums">Starred Albums</string>
+    <string name="channel_playlists">Playlists</string>
+    <string name="channel_artists">Favourite Artists</string>
     <string name="settings_about">About Mach Tunes</string>
     <string name="settings_music">Music server</string>
     <string name="settings_server">Server</string>

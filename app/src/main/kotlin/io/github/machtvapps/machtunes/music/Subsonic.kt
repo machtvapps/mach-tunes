@@ -2,6 +2,7 @@ package io.github.machtvapps.machtunes.music
 
 import io.github.machtvapps.machtunes.library.Option
 import java.io.IOException
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.text.ParseException
@@ -105,7 +106,7 @@ class TrackList(
     val starred: Boolean = false
 )
 
-class SavedQueue(val tracks: List<Track>, val current: Int, val positionMs: Long)
+class SavedQueue(val tracks: List<Track>, val current: Int, val positionMs: Long, val changedAt: Long)
 
 class ArtistPage(val artist: Artist, val albums: List<Album>)
 
@@ -125,6 +126,7 @@ class Subsonic(
     private val salt: String,
     private val quality: Int = 0,
     private val folder: String? = null,
+    private val changed: () -> Unit = {},
     private val fetch: (String) -> String
 ) {
     private val sign: List<Pair<String, String>> = when (server.auth) {
@@ -294,14 +296,17 @@ class Subsonic(
 
     fun createPlaylist(name: String, songId: String) {
         call("createPlaylist", "name" to name, "songId" to songId)
+        changed()
     }
 
     fun addToPlaylist(playlistId: String, songId: String) {
         call("updatePlaylist", "playlistId" to playlistId, "songIdToAdd" to songId)
+        changed()
     }
 
     fun removeFromPlaylist(playlistId: String, index: Int) {
         call("updatePlaylist", "playlistId" to playlistId, "songIndexToRemove" to index.toString())
+        changed()
     }
 
     fun randomSongs(size: Int): List<Track> =
@@ -310,6 +315,7 @@ class Subsonic(
     fun savePlayQueue(ids: List<String>, current: String?, positionMs: Long) {
         val params = ids.map { "id" to it } + listOfNotNull(current?.let { "current" to it }, "position" to positionMs.toString())
         call("savePlayQueue", *params.toTypedArray())
+        changed()
     }
 
     fun playQueue(): SavedQueue? {
@@ -317,7 +323,7 @@ class Subsonic(
         val tracks = list(json, "entry").map { track(it) }
         if (tracks.isEmpty()) return null
         val current = tracks.indexOfFirst { it.id == text(json, "current") }.coerceAtLeast(0)
-        return SavedQueue(tracks, current, json.optLong("position"))
+        return SavedQueue(tracks, current, json.optLong("position"), time(text(json, "changed")))
     }
 
     fun scrobble(id: String, submission: Boolean, at: Long) {
@@ -326,6 +332,7 @@ class Subsonic(
 
     private fun star(name: String, id: String, starred: Boolean) {
         call(if (starred) "star" else "unstar", name to id)
+        changed()
     }
 
     private fun found(json: JSONObject?): Found = Found(
@@ -380,7 +387,9 @@ class Subsonic(
         if (quality == 0) url("stream", "id" to id)
         else url("stream", "id" to id, "maxBitRate" to quality.toString(), "format" to "mp3", "estimateContentLength" to "true")
 
-    private fun cover(json: JSONObject): String? = text(json, "coverArt")?.let { url("getCoverArt", "id" to it, "size" to COVER_SIZE) }
+    private fun cover(json: JSONObject): String? = text(json, "coverArt")?.let { cover(it) }
+
+    fun cover(id: String): String = url("getCoverArt", "id" to id, "size" to COVER_SIZE)
 
     private fun text(json: JSONObject, name: String): String? = json.optString(name).ifEmpty { null }
 
@@ -426,6 +435,12 @@ class Subsonic(
         private const val KEYS = "apiKeyAuthentication"
         private const val LYRICS = "songLyrics"
         private val FOLDERED = setOf("getAlbumList2", "search3", "getArtists", "getStarred2", "getRandomSongs", "getSongsByGenre")
+
+        fun coverId(art: String): String? {
+            val query = art.substringBefore('#').substringAfter("/rest/getCoverArt.view?", "")
+            val pair = query.split('&').firstOrNull { it.startsWith("id=") } ?: return null
+            return URLDecoder.decode(pair.removePrefix("id="), "UTF-8").ifEmpty { null }
+        }
 
         fun token(password: String, salt: String): String =
             MessageDigest.getInstance("MD5").digest((password + salt).toByteArray()).joinToString("") { "%02x".format(it) }
