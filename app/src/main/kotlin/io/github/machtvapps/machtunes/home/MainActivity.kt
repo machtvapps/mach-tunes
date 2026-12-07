@@ -26,6 +26,7 @@ import io.github.machtvapps.machtunes.library.Option
 import io.github.machtvapps.machtunes.library.Shape
 import io.github.machtvapps.machtunes.music.Album
 import io.github.machtvapps.machtunes.music.AlbumActivity
+import io.github.machtvapps.machtunes.music.ArtistActivity
 import io.github.machtvapps.machtunes.music.Artist
 import io.github.machtvapps.machtunes.music.Music
 import io.github.machtvapps.machtunes.music.MusicCards
@@ -189,6 +190,7 @@ class MainActivity : MachActivity() {
     private var lastPodcastRefresh = -1L
     private var listened: Job? = null
     private var shown: List<String> = emptyList()
+    private var pendingCard: Pair<String, String>? = null
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = shell.bind(Playback.current(player))
     }
@@ -255,6 +257,7 @@ class MainActivity : MachActivity() {
         shell.home.requestFocus()
         receive(intent)
         go(intent)
+        card(intent)
         fillStations()
     }
 
@@ -279,6 +282,46 @@ class MainActivity : MachActivity() {
         super.onNewIntent(intent)
         receive(intent)
         go(intent)
+        card(intent)
+    }
+
+    private fun card(intent: Intent?) {
+        val link = CardLink.parse(intent?.getStringExtra(CardLink.EXTRA)) ?: return
+        val title = intent?.getStringExtra(CardLink.EXTRA_TITLE).orEmpty()
+        intent?.removeExtra(CardLink.EXTRA)
+        val (kind, id) = link
+        val store = Store.get(this)
+        when (kind) {
+            CardLink.SHOW -> store.show(id)?.let { ShowActivity.start(this, it) }
+            CardLink.BOOK -> store.book(id)?.let { BookActivity.start(this, it) }
+            CardLink.ALBUM -> AlbumActivity.start(this, AlbumActivity.ALBUM, id, title, null)
+            CardLink.PLAYLIST -> AlbumActivity.start(this, AlbumActivity.PLAYLIST, id, title, null)
+            CardLink.ARTIST -> ArtistActivity.start(this, id, title, null)
+            CardLink.STATION, CardLink.QUEUE -> {
+                pendingCard = link
+                player?.let { playCard(it) }
+            }
+        }
+    }
+
+    private fun playCard(player: MediaController) {
+        val (kind, id) = pendingCard ?: return
+        pendingCard = null
+        if (kind == CardLink.STATION) {
+            Store.get(this).station(id)?.let { stations.play(it) }
+            return
+        }
+        scope.launch {
+            val saved = try {
+                withContext(Dispatchers.IO) { Music.client(this@MainActivity).playQueue() }
+            } catch (e: IOException) {
+                null
+            } ?: return@launch
+            if (this@MainActivity.player !== player) return@launch
+            Playback.restore(player, saved.tracks, saved.current, saved.positionMs)
+            player.play()
+            startActivity(Intent(this@MainActivity, NowPlayingActivity::class.java))
+        }
     }
 
     private fun go(intent: Intent?) {
@@ -339,6 +382,7 @@ class MainActivity : MachActivity() {
     override fun onPlayerReady(player: MediaController) {
         player.addListener(playerListener)
         shell.bind(Playback.current(player))
+        playCard(player)
         if (player.mediaItemCount == 0 && Music.server(this) != null) {
             scope.launch {
                 val saved = try {

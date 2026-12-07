@@ -16,6 +16,13 @@ import io.github.machtvapps.machtunes.radio.Station
 
 class Store private constructor(context: Context) : SQLiteOpenHelper(context, "machtunes.db", null, 13) {
 
+    @Volatile
+    var onChange: (() -> Unit)? = null
+
+    private fun changed() {
+        onChange?.invoke()
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE station (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, favicon TEXT, " +
@@ -129,6 +136,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
 
     fun removeShelfBooks() {
         writableDatabase.delete("book", "id LIKE ?", arrayOf(Book.SHELF + "%"))
+        changed()
     }
 
     private fun writeBook(book: Book, change: ContentValues) {
@@ -156,6 +164,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         } finally {
             db.endTransaction()
         }
+        changed()
     }
 
     private fun books(where: String, args: Array<String>?, order: String?, limit: String?): List<Book> {
@@ -222,6 +231,8 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
 
     fun recents(limit: Int): List<Station> = stations("played_at IS NOT NULL", "played_at DESC", limit.toString())
 
+    fun station(uuid: String): Station? = stations("uuid = ?", null, null, arrayOf(uuid)).firstOrNull()
+
     fun stationsWithoutDetails(): List<String> =
         readableDatabase.rawQuery("SELECT uuid FROM station WHERE codec IS NULL", null).use { cursor ->
             generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toList()
@@ -259,11 +270,12 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         } finally {
             db.endTransaction()
         }
+        changed()
     }
 
-    private fun stations(where: String, order: String, limit: String?): List<Station> {
+    private fun stations(where: String, order: String?, limit: String?, args: Array<String>? = null): List<Station> {
         val list = ArrayList<Station>()
-        readableDatabase.query("station", arrayOf(*STATION_COLUMNS), where, null, null, null, order, limit).use { cursor ->
+        readableDatabase.query("station", arrayOf(*STATION_COLUMNS), where, args, null, null, order, limit).use { cursor ->
             while (cursor.moveToNext()) list.add(station(cursor))
         }
         return list
@@ -299,6 +311,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         val values = ContentValues()
         if (subscribed) values.put("subscribed_at", System.currentTimeMillis()) else values.putNull("subscribed_at")
         writableDatabase.update("podcast", values, "feed = ?", arrayOf(show.feed))
+        changed()
     }
 
     fun refreshedAt(feed: String): Long =
@@ -362,6 +375,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         } finally {
             db.endTransaction()
         }
+        changed()
     }
 
     private fun saveShow(show: Show) {
@@ -414,6 +428,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         values.put("finished", if (finished) 1 else 0)
         values.put("played_at", System.currentTimeMillis())
         writableDatabase.update("episode", values, "feed = ? AND guid = ?", arrayOf(feed, guid))
+        changed()
     }
 
     fun markPlayed(episodes: List<Episode>, finished: Boolean, atMs: Long) {
@@ -431,6 +446,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         } finally {
             db.endTransaction()
         }
+        changed()
     }
 
     fun addChange(feed: String, subscribed: Boolean) {
@@ -535,12 +551,14 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         values.put("finished", if (finished) 1 else 0)
         values.put("played_at", atMs)
         writableDatabase.update("episode", values, "feed = ? AND audio = ?", arrayOf(feed, audio))
+        changed()
     }
 
     fun unsubscribe(feed: String) {
         val values = ContentValues()
         values.putNull("subscribed_at")
         writableDatabase.update("podcast", values, "feed = ?", arrayOf(feed))
+        changed()
     }
 
     fun renameFeed(from: String, to: String) {
@@ -557,6 +575,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "m
         } finally {
             db.endTransaction()
         }
+        changed()
     }
 
     private fun shows(where: String, args: Array<String>?, order: String?): List<Show> {

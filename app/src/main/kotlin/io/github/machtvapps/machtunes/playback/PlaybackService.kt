@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.machtvapps.machtunes.books.Book
 import io.github.machtvapps.machtunes.books.Books
+import io.github.machtvapps.machtunes.home.HomeChannels
 import io.github.machtvapps.machtunes.music.Music
 import io.github.machtvapps.machtunes.music.MusicSettings
 import io.github.machtvapps.machtunes.music.queueWindow
@@ -97,6 +98,8 @@ class PlaybackService : MediaSessionService() {
                         }
                     }
                 }
+                if (isPlaying) HomeChannels.playbackChanged(this@PlaybackService, true)
+                else background.execute { HomeChannels.playbackChanged(this@PlaybackService, false) }
             }
 
             override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {

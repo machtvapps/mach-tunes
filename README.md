@@ -24,6 +24,7 @@ One Android TV app for everything you listen to: internet radio, podcasts, music
 - **Now playing:** the cover and controls on the left and a list on the right: the queue for music, a show's episodes, a book's chapters, or your favourite stations.
 - **Home, Library and Search:** Home shows what you were listening to, Library shows what you saved, and one Search covers every kind.
 - **Themes:** Dark and Light.
+- **TV home screen:** rows for continue listening, favourite stations, podcasts, audiobooks, starred albums, playlists and favourite artists, on Android TV 8.0 or later. Only Continue Listening appears by itself; the others can be added from the home screen's settings.
 - **Updates:** Settings → About → Check for updates downloads the latest release and opens Android's installer.
 
 Everything streams; nothing is downloaded. Mach Tunes has no account and no server of its own.
@@ -41,6 +42,7 @@ Download `mach-tunes-universal-release.apk` from [Releases](https://github.com/m
 - **Internet:** to reach the directories, feeds and your servers.
 - **All files access:** only if you turn it on, to choose an OPML file from the TV's storage in Settings → Import subscriptions.
 - **Install unknown apps:** asked the first time you install an update from About.
+- **TV home screen programs:** to put Mach Tunes rows on the Android TV home screen. Turn them off in Settings → Appearance.
 
 ## Your sign-in details
 
