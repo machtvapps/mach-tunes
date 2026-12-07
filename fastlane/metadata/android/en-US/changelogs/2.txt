@@ -1,0 +1,1 @@
+New: Mach Tunes rows on the Android TV home screen, on Android 8.0 and later. Continue Listening appears by itself; add Favourite Stations, Podcasts, Audiobooks, Starred Albums, Playlists and Favourite Artists from the home screen's settings. Turn them off in Settings → Appearance.
